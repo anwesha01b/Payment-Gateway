@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Prisma client is generated from the schema on install
+apps/api/src/generated/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log

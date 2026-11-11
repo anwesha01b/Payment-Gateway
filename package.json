@@ -1,0 +1,29 @@
+{
+  "name": "paygate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Direct-to-bank payment gateway: customers pay straight into the merchant's own bank account.",
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:migrate": "pnpm --filter @paygate/api db:migrate",
+    "db:deploy": "pnpm --filter @paygate/api db:deploy",
+    "dev": "pnpm --filter @paygate/shared build && pnpm --filter @paygate/api start:dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "oxlint apps packages",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm -r --if-present test:e2e"
+  },
+  "devDependencies": {
+    "oxlint": "^1.58.0",
+    "prettier": "^3.4.2"
+  }
+}
