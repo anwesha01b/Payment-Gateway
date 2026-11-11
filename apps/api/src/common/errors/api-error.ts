@@ -35,4 +35,8 @@ export class ApiError extends Error {
   static conflict(description: string, field?: string): ApiError {
     return new ApiError(HttpStatus.CONFLICT, ErrorCode.Conflict, description, field);
   }
+
+  static rateLimited(description = 'Too many requests. Please retry later.'): ApiError {
+    return new ApiError(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RateLimit, description);
+  }
 }

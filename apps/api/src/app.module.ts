@@ -2,13 +2,28 @@ import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common
 import { APP_FILTER } from '@nestjs/core';
 import { ApiExceptionFilter } from './common/errors/api-exception.filter.js';
 import { RequestContextMiddleware } from './common/http/request-context.middleware.js';
+import { RateLimitModule } from './common/rate-limit/rate-limit.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './infra/prisma/prisma.module.js';
 import { RedisModule } from './infra/redis/redis.module.js';
+import { ApiKeysModule } from './modules/api-keys/api-keys.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { MerchantsModule } from './modules/merchants/merchants.module.js';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, RedisModule, HealthModule],
+  imports: [
+    // Infrastructure
+    ConfigModule,
+    PrismaModule,
+    RedisModule,
+    RateLimitModule,
+    HealthModule,
+    // Features
+    MerchantsModule,
+    AuthModule,
+    ApiKeysModule,
+  ],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })
 export class AppModule implements NestModule {

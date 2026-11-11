@@ -11,6 +11,8 @@ describe('parseEnv', () => {
       ...valid,
       NODE_ENV: 'development',
       PORT: 4000,
+      SESSION_TTL_SECONDS: 86_400,
+      TRUST_PROXY_HOPS: 0,
     });
     expect(parseEnv(valid).PORT).toBe(3000);
   });

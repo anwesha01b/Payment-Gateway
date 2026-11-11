@@ -1,5 +1,6 @@
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { SkipRateLimit } from '../common/rate-limit/rate-limit.decorator.js';
 import { PrismaService } from '../infra/prisma/prisma.service.js';
 import { RedisService } from '../infra/redis/redis.service.js';
 
@@ -10,6 +11,7 @@ interface ReadinessReport {
   checks: { database: DependencyState; redis: DependencyState };
 }
 
+@SkipRateLimit()
 @Controller('health')
 export class HealthController {
   constructor(

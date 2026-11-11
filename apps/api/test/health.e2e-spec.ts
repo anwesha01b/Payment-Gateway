@@ -1,20 +1,14 @@
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { configureApp } from '../src/bootstrap.js';
 import { RedisService } from '../src/infra/redis/redis.service.js';
+import { createTestApp } from './support/test-app.js';
 
 // Runs against the real Postgres and Redis from docker-compose.yml.
 describe('Health and error handling (e2e)', () => {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
-    configureApp(app);
-    await app.init();
+    app = await createTestApp();
   });
 
   afterAll(async () => {
@@ -45,10 +39,24 @@ describe('Health and error handling (e2e)', () => {
     }
   });
 
+  it('does not rate limit health probes', async () => {
+    const response = await request(app.getHttpServer()).get('/health').expect(200);
+    expect(response.headers['ratelimit-limit']).toBeUndefined();
+  });
+
   it('returns the standard error shape with a request id for an unknown route', async () => {
     const response = await request(app.getHttpServer()).get('/v1/does-not-exist').expect(404);
     expect(response.body.error.code).toBe('NOT_FOUND_ERROR');
     expect(response.body.error.request_id).toBe(response.headers['x-request-id']);
+  });
+
+  it('answers malformed JSON with a 400, not a server error', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/v1/auth/login')
+      .set('content-type', 'application/json')
+      .send('{"email": ')
+      .expect(400);
+    expect(response.body.error.code).toBe('BAD_REQUEST_ERROR');
   });
 
   it('reuses a well-formed request id from the caller and replaces a malformed one', async () => {

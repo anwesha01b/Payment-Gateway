@@ -21,8 +21,8 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 | Phase | Scope                                                   | State   |
 | ----- | ------------------------------------------------------- | ------- |
 | 1     | Foundation: monorepo, database schema, API skeleton, CI | Done    |
-| 2     | Merchants, login, API keys, rate limiting               | Next    |
-| 3     | Receiving accounts, orders, payments, UPI links         | Planned |
+| 2     | Merchants, login, API keys, rate limiting               | Done    |
+| 3     | Receiving accounts, orders, payments, UPI links         | Next    |
 | 4     | Payment verification, reconciliation, refunds           | Planned |
 | 5     | Webhooks                                                | Planned |
 | 6     | Hosted checkout                                         | Planned |
@@ -50,6 +50,26 @@ pnpm dev           # API on http://localhost:3000
 ```
 
 Check it is up: `GET http://localhost:3000/health/ready`.
+
+## API so far
+
+Dashboard endpoints use a session token (`Authorization: Bearer <token>`).
+Merchant-server endpoints use an API key over HTTP basic auth (key id as the
+username, key secret as the password).
+
+| Endpoint                  | Auth    | Purpose                                   |
+| ------------------------- | ------- | ----------------------------------------- |
+| `POST /v1/auth/signup`    | none    | Create a merchant account and sign in     |
+| `POST /v1/auth/login`     | none    | Sign in                                   |
+| `POST /v1/auth/logout`    | session | End the session                           |
+| `GET /v1/auth/me`         | session | The signed-in merchant                    |
+| `POST /v1/api-keys`       | session | Create a key; the secret is shown once    |
+| `GET /v1/api-keys`        | session | List keys                                 |
+| `DELETE /v1/api-keys/:id` | session | Revoke a key                              |
+| `GET /v1/account`         | API key | Check a key works and which mode it is in |
+
+Rate limits: 10 sign-up/login requests per minute per address, 300 other requests per
+minute per address, 600 per minute per API key.
 
 ## Commands
 

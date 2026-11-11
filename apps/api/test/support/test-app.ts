@@ -1,0 +1,58 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { randomToken } from '@paygate/shared';
+import request from 'supertest';
+import { AppModule } from '../../src/app.module.js';
+import { configureApp } from '../../src/bootstrap.js';
+import { RATE_LIMIT_KEY_PREFIX } from '../../src/common/rate-limit/rate-limiter.service.js';
+import { PrismaService } from '../../src/infra/prisma/prisma.service.js';
+import { RedisService } from '../../src/infra/redis/redis.service.js';
+
+/** Every merchant created by a test uses this domain, so cleanup can find them. */
+const TEST_EMAIL_DOMAIN = '@e2e.paygate.test';
+
+export const TEST_PASSWORD = 'correct horse battery';
+
+/** Boots the full application, configured exactly as in production. */
+export async function createTestApp(): Promise<NestExpressApplication> {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const app = moduleRef.createNestApplication<NestExpressApplication>();
+  configureApp(app);
+  await app.init();
+  return app;
+}
+
+export function uniqueEmail(): string {
+  return `merchant-${randomToken(12).toLowerCase()}${TEST_EMAIL_DOMAIN}`;
+}
+
+export interface TestMerchant {
+  id: string;
+  email: string;
+  token: string;
+}
+
+export async function signUpMerchant(app: NestExpressApplication): Promise<TestMerchant> {
+  const email = uniqueEmail();
+  const response = await request(app.getHttpServer())
+    .post('/v1/auth/signup')
+    .send({ name: 'Test Shop', email, password: TEST_PASSWORD })
+    .expect(201);
+  return { id: response.body.merchant.id, email, token: response.body.session.token };
+}
+
+/** Clears rate-limit counters so one test's requests cannot throttle the next. */
+export async function resetRateLimits(app: NestExpressApplication): Promise<void> {
+  const redis = app.get(RedisService).client;
+  const keys = await redis.keys(`${RATE_LIMIT_KEY_PREFIX}*`);
+  if (keys.length > 0) {
+    await redis.del(...keys);
+  }
+}
+
+export async function deleteTestMerchants(app: NestExpressApplication): Promise<void> {
+  const prisma = app.get(PrismaService);
+  const testMerchant = { email: { endsWith: TEST_EMAIL_DOMAIN } };
+  await prisma.apiKey.deleteMany({ where: { merchant: testMerchant } });
+  await prisma.merchant.deleteMany({ where: testMerchant });
+}
