@@ -45,6 +45,8 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://paygate:paygate@localhost:5433/paygate
       REDIS_URL: redis://localhost:6379
+      # Public development key from .env.example; CI holds no real data.
+      DATA_ENCRYPTION_KEY: ZGV2ZWxvcG1lbnQtb25seS1rZXktZG8tbm90LXVzZSE=
 
     steps:
       - uses: actions/checkout@v4

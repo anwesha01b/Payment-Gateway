@@ -66,6 +66,11 @@ enum RefundStatus {
   failed
 }
 
+enum IdempotencyStatus {
+  in_progress
+  completed
+}
+
 enum WebhookDeliveryStatus {
   pending
   succeeded
@@ -87,6 +92,7 @@ model Merchant {
   refunds           Refund[]
   webhookEndpoints  WebhookEndpoint[]
   events            Event[]
+  idempotencyKeys   IdempotencyKey[]
 
   @@map("merchants")
 }
@@ -110,10 +116,11 @@ model ApiKey {
 }
 
 // Where the merchant's customers send money: the merchant's own UPI id or bank account.
+// These are real bank details, so they are used by live payments only. Test-mode
+// payments never move money and point at a built-in sandbox payee instead.
 model ReceivingAccount {
   id                     String               @id
   merchantId             String               @map("merchant_id")
-  mode                   Mode
   type                   ReceivingAccountType
   label                  String
   payeeName              String               @map("payee_name")
@@ -129,7 +136,7 @@ model ReceivingAccount {
   merchant Merchant  @relation(fields: [merchantId], references: [id])
   payments Payment[]
 
-  @@index([merchantId, mode])
+  @@index([merchantId])
   @@map("receiving_accounts")
 }
 
@@ -213,16 +220,16 @@ model Refund {
 }
 
 model WebhookEndpoint {
-  id              String    @id
-  merchantId      String    @map("merchant_id")
+  id              String   @id
+  merchantId      String   @map("merchant_id")
   mode            Mode
   url             String
   // Signing secret, encrypted at rest because it must be readable to sign payloads.
-  secretEncrypted String    @map("secret_encrypted")
+  secretEncrypted String   @map("secret_encrypted")
   events          String[]
-  enabled         Boolean   @default(true)
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  enabled         Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
   merchant   Merchant          @relation(fields: [merchantId], references: [id])
   deliveries WebhookDelivery[]
@@ -267,4 +274,23 @@ model WebhookDelivery {
   @@unique([eventId, endpointId])
   @@index([status, nextAttemptAt])
   @@map("webhook_deliveries")
+}
+
+// Lets a merchant safely retry a write: a repeated request with the same
+// Idempotency-Key header gets the first request's response instead of acting twice.
+model IdempotencyKey {
+  merchantId   String            @map("merchant_id")
+  mode         Mode
+  key          String
+  // Fingerprint of the first request, to reject the key being reused for a different one.
+  requestHash  String            @map("request_hash")
+  status       IdempotencyStatus @default(in_progress)
+  responseBody Json?             @map("response_body")
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  merchant Merchant @relation(fields: [merchantId], references: [id])
+
+  @@id([merchantId, mode, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
 }

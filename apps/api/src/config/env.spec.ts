@@ -1,8 +1,9 @@
-import { parseEnv } from './env.js';
+import { DEVELOPMENT_ENCRYPTION_KEY, parseEnv } from './env.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://user:pass@localhost:5433/db',
   REDIS_URL: 'redis://localhost:6379',
+  DATA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 };
 
 describe('parseEnv', () => {
@@ -24,6 +25,20 @@ describe('parseEnv', () => {
   it('rejects a database url of the wrong kind', () => {
     expect(() => parseEnv({ ...valid, DATABASE_URL: 'mysql://localhost/db' })).toThrow(
       /DATABASE_URL/,
+    );
+  });
+
+  it('rejects an encryption key that is not 32 bytes', () => {
+    expect(() => parseEnv({ ...valid, DATA_ENCRYPTION_KEY: 'c2hvcnQ=' })).toThrow(
+      /DATA_ENCRYPTION_KEY/,
+    );
+  });
+
+  it('refuses to start in production with the public development key', () => {
+    const withDevKey = { ...valid, DATA_ENCRYPTION_KEY: DEVELOPMENT_ENCRYPTION_KEY };
+    expect(parseEnv(withDevKey).DATA_ENCRYPTION_KEY).toBe(DEVELOPMENT_ENCRYPTION_KEY);
+    expect(() => parseEnv({ ...withDevKey, NODE_ENV: 'production' })).toThrow(
+      /DATA_ENCRYPTION_KEY/,
     );
   });
 

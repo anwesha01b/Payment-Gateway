@@ -41,6 +41,25 @@ export async function signUpMerchant(app: NestExpressApplication): Promise<TestM
   return { id: response.body.merchant.id, email, token: response.body.session.token };
 }
 
+export interface TestApiKey {
+  id: string;
+  keyId: string;
+  secret: string;
+}
+
+export async function createApiKey(
+  app: NestExpressApplication,
+  merchant: TestMerchant,
+  mode: 'test' | 'live' = 'test',
+): Promise<TestApiKey> {
+  const response = await request(app.getHttpServer())
+    .post('/v1/api-keys')
+    .set('authorization', `Bearer ${merchant.token}`)
+    .send({ mode })
+    .expect(201);
+  return { id: response.body.id, keyId: response.body.key_id, secret: response.body.key_secret };
+}
+
 /** Clears rate-limit counters so one test's requests cannot throttle the next. */
 export async function resetRateLimits(app: NestExpressApplication): Promise<void> {
   const redis = app.get(RedisService).client;
@@ -53,6 +72,11 @@ export async function resetRateLimits(app: NestExpressApplication): Promise<void
 export async function deleteTestMerchants(app: NestExpressApplication): Promise<void> {
   const prisma = app.get(PrismaService);
   const testMerchant = { email: { endsWith: TEST_EMAIL_DOMAIN } };
+  // Children first: every table below has a foreign key to the one after it or to merchants.
+  await prisma.payment.deleteMany({ where: { merchant: testMerchant } });
+  await prisma.order.deleteMany({ where: { merchant: testMerchant } });
+  await prisma.receivingAccount.deleteMany({ where: { merchant: testMerchant } });
+  await prisma.idempotencyKey.deleteMany({ where: { merchant: testMerchant } });
   await prisma.apiKey.deleteMany({ where: { merchant: testMerchant } });
   await prisma.merchant.deleteMany({ where: testMerchant });
 }

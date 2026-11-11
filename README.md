@@ -22,8 +22,8 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 | ----- | ------------------------------------------------------- | ------- |
 | 1     | Foundation: monorepo, database schema, API skeleton, CI | Done    |
 | 2     | Merchants, login, API keys, rate limiting               | Done    |
-| 3     | Receiving accounts, orders, payments, UPI links         | Next    |
-| 4     | Payment verification, reconciliation, refunds           | Planned |
+| 3     | Receiving accounts, orders, payments, UPI links         | Done    |
+| 4     | Payment verification, reconciliation, refunds           | Next    |
 | 5     | Webhooks                                                | Planned |
 | 6     | Hosted checkout                                         | Planned |
 | 7     | Merchant dashboard                                      | Planned |
@@ -57,16 +57,35 @@ Dashboard endpoints use a session token (`Authorization: Bearer <token>`).
 Merchant-server endpoints use an API key over HTTP basic auth (key id as the
 username, key secret as the password).
 
-| Endpoint                  | Auth    | Purpose                                   |
-| ------------------------- | ------- | ----------------------------------------- |
-| `POST /v1/auth/signup`    | none    | Create a merchant account and sign in     |
-| `POST /v1/auth/login`     | none    | Sign in                                   |
-| `POST /v1/auth/logout`    | session | End the session                           |
-| `GET /v1/auth/me`         | session | The signed-in merchant                    |
-| `POST /v1/api-keys`       | session | Create a key; the secret is shown once    |
-| `GET /v1/api-keys`        | session | List keys                                 |
-| `DELETE /v1/api-keys/:id` | session | Revoke a key                              |
-| `GET /v1/account`         | API key | Check a key works and which mode it is in |
+| Endpoint                                   | Auth    | Purpose                                                       |
+| ------------------------------------------ | ------- | ------------------------------------------------------------- |
+| `POST /v1/auth/signup`                     | none    | Create a merchant account and sign in                         |
+| `POST /v1/auth/login`                      | none    | Sign in                                                       |
+| `POST /v1/auth/logout`                     | session | End the session                                               |
+| `GET /v1/auth/me`                          | session | The signed-in merchant                                        |
+| `POST /v1/api-keys`                        | session | Create a key; the secret is shown once                        |
+| `GET /v1/api-keys`                         | session | List keys                                                     |
+| `DELETE /v1/api-keys/:id`                  | session | Revoke a key                                                  |
+| `GET /v1/account`                          | API key | Check a key works and which mode it is in                     |
+| `POST /v1/receiving-accounts`              | session | Register a UPI id or bank account to be paid into             |
+| `GET /v1/receiving-accounts`               | session | List receiving accounts (account numbers masked)              |
+| `POST /v1/receiving-accounts/:id/default`  | session | Make an account the default for its type                      |
+| `DELETE /v1/receiving-accounts/:id`        | session | Stop using an account                                         |
+| `POST /v1/orders`                          | API key | Create an order for an amount                                 |
+| `GET /v1/orders`, `GET /v1/orders/:id`     | API key | List or fetch orders                                          |
+| `POST /v1/orders/:id/payments`             | API key | Start a payment; returns the UPI link and QR, or bank details |
+| `GET /v1/payments`, `GET /v1/payments/:id` | API key | List or fetch payments                                        |
+
+**Test and live mode.** A test key (`pg_test_...`) needs no setup: payments point at a
+sandbox payee and no money can move. A live key (`pg_live_...`) pays into the merchant's
+registered receiving account, so one must exist first.
+
+**Safe retries.** `POST` requests made with an API key accept an `Idempotency-Key`
+header. Repeating a request with the same key returns the original response instead of
+acting twice.
+
+**Lists** return `{ items, has_more }`, newest first. Page with `?limit=` (1 to 100) and
+`?starting_after=<id of the last item>`.
 
 Rate limits: 10 sign-up/login requests per minute per address, 300 other requests per
 minute per address, 600 per minute per API key.
