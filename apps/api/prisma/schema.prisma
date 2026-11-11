@@ -242,17 +242,20 @@ model WebhookEndpoint {
 // as the state change it describes, so a webhook is never lost or sent for a
 // change that rolled back.
 model Event {
-  id         String   @id
-  merchantId String   @map("merchant_id")
-  mode       Mode
-  type       String
-  payload    Json
-  createdAt  DateTime @default(now()) @map("created_at")
+  id           String    @id
+  merchantId   String    @map("merchant_id")
+  mode         Mode
+  type         String
+  payload      Json
+  // Set once the event has been turned into deliveries for the merchant's endpoints.
+  dispatchedAt DateTime? @map("dispatched_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
 
   merchant   Merchant          @relation(fields: [merchantId], references: [id])
   deliveries WebhookDelivery[]
 
   @@index([merchantId, mode, createdAt])
+  @@index([dispatchedAt, createdAt])
   @@map("events")
 }
 
@@ -263,6 +266,7 @@ model WebhookDelivery {
   status           WebhookDeliveryStatus @default(pending)
   attempts         Int                   @default(0)
   nextAttemptAt    DateTime?             @map("next_attempt_at")
+  lastAttemptAt    DateTime?             @map("last_attempt_at")
   lastResponseCode Int?                  @map("last_response_code")
   lastError        String?               @map("last_error")
   createdAt        DateTime              @default(now()) @map("created_at")

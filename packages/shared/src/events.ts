@@ -8,7 +8,10 @@ export const EventType = {
   /** The money is confirmed to have reached the merchant's account. */
   PaymentCaptured: 'payment.captured',
   PaymentFailed: 'payment.failed',
+  /** The order's deadline passed before the customer paid. */
+  PaymentExpired: 'payment.expired',
   OrderPaid: 'order.paid',
+  OrderExpired: 'order.expired',
   RefundCreated: 'refund.created',
   RefundProcessed: 'refund.processed',
   RefundFailed: 'refund.failed',

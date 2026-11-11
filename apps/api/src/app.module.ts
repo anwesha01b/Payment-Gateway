@@ -11,12 +11,15 @@ import { PrismaModule } from './infra/prisma/prisma.module.js';
 import { RedisModule } from './infra/redis/redis.module.js';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { EventsApiModule } from './modules/events/events-api.module.js';
 import { EventsModule } from './modules/events/events.module.js';
+import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
 import { MerchantsModule } from './modules/merchants/merchants.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { ReconciliationModule } from './modules/reconciliation/reconciliation.module.js';
 import { RefundsModule } from './modules/refunds/refunds.module.js';
+import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
 import { ReceivingAccountsModule } from './modules/receiving-accounts/receiving-accounts.module.js';
 
 @Module({
@@ -39,6 +42,9 @@ import { ReceivingAccountsModule } from './modules/receiving-accounts/receiving-
     PaymentsModule,
     ReconciliationModule,
     RefundsModule,
+    EventsApiModule,
+    WebhooksModule,
+    MaintenanceModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })

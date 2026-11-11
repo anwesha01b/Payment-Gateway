@@ -6,6 +6,10 @@ export const DEVELOPMENT_ENCRYPTION_KEY = 'ZGV2ZWxvcG1lbnQtb25seS1rZXktZG8tbm90L
 
 const ENCRYPTION_KEY_BYTES = 32;
 
+const booleanFlag = z
+  .enum(['true', 'false'], 'must be "true" or "false"')
+  .transform((value) => value === 'true');
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -19,6 +23,19 @@ const envSchema = z
      * address rate limiting sees as the client. 0 means clients connect directly.
      */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+    /**
+     * Whether this process runs the background jobs (webhook delivery, order expiry).
+     * Turn off on instances that should only serve API requests.
+     */
+    WORKERS_ENABLED: booleanFlag.default(true),
+    /** How often the background jobs look for work. */
+    WORKER_POLL_INTERVAL_MS: z.coerce.number().int().min(100).default(1000),
+    /**
+     * Whether webhooks may be sent to private network addresses such as localhost.
+     * Needed for local development; a security hole anywhere else, because it lets
+     * a merchant make this server call internal services. Off by default in production.
+     */
+    WEBHOOK_ALLOW_PRIVATE_ADDRESSES: booleanFlag.optional(),
     /** Encrypts bank account numbers and webhook secrets at rest (AES-256-GCM). */
     DATA_ENCRYPTION_KEY: z
       .string()
@@ -36,7 +53,11 @@ const envSchema = z
     },
   );
 
-export type AppConfig = z.infer<typeof envSchema>;
+type ParsedEnv = z.infer<typeof envSchema>;
+
+export type AppConfig = Omit<ParsedEnv, 'WEBHOOK_ALLOW_PRIVATE_ADDRESSES'> & {
+  WEBHOOK_ALLOW_PRIVATE_ADDRESSES: boolean;
+};
 
 /**
  * Validates the environment once at startup. A missing or malformed variable
@@ -50,7 +71,11 @@ export function parseEnv(env: Record<string, string | undefined>): AppConfig {
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${problems}`);
   }
-  return result.data;
+  return {
+    ...result.data,
+    WEBHOOK_ALLOW_PRIVATE_ADDRESSES:
+      result.data.WEBHOOK_ALLOW_PRIVATE_ADDRESSES ?? result.data.NODE_ENV !== 'production',
+  };
 }
 
 /** Reads `.env` when present (local development), then validates `process.env`. */

@@ -73,6 +73,8 @@ export async function deleteTestMerchants(app: NestExpressApplication): Promise<
   const prisma = app.get(PrismaService);
   const testMerchant = { email: { endsWith: TEST_EMAIL_DOMAIN } };
   // Children first: every table below has a foreign key to the one after it or to merchants.
+  await prisma.webhookDelivery.deleteMany({ where: { endpoint: { merchant: testMerchant } } });
+  await prisma.webhookEndpoint.deleteMany({ where: { merchant: testMerchant } });
   await prisma.event.deleteMany({ where: { merchant: testMerchant } });
   await prisma.refund.deleteMany({ where: { merchant: testMerchant } });
   await prisma.payment.deleteMany({ where: { merchant: testMerchant } });

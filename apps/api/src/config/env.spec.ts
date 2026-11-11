@@ -14,6 +14,9 @@ describe('parseEnv', () => {
       PORT: 4000,
       SESSION_TTL_SECONDS: 86_400,
       TRUST_PROXY_HOPS: 0,
+      WORKERS_ENABLED: true,
+      WORKER_POLL_INTERVAL_MS: 1000,
+      WEBHOOK_ALLOW_PRIVATE_ADDRESSES: true,
     });
     expect(parseEnv(valid).PORT).toBe(3000);
   });
@@ -40,6 +43,21 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...withDevKey, NODE_ENV: 'production' })).toThrow(
       /DATA_ENCRYPTION_KEY/,
     );
+  });
+
+  it('allows webhooks to private addresses everywhere except production, unless told otherwise', () => {
+    const production = { ...valid, NODE_ENV: 'production' };
+    expect(parseEnv(valid).WEBHOOK_ALLOW_PRIVATE_ADDRESSES).toBe(true);
+    expect(parseEnv(production).WEBHOOK_ALLOW_PRIVATE_ADDRESSES).toBe(false);
+    expect(
+      parseEnv({ ...valid, WEBHOOK_ALLOW_PRIVATE_ADDRESSES: 'false' })
+        .WEBHOOK_ALLOW_PRIVATE_ADDRESSES,
+    ).toBe(false);
+  });
+
+  it('reads boolean flags strictly', () => {
+    expect(parseEnv({ ...valid, WORKERS_ENABLED: 'false' }).WORKERS_ENABLED).toBe(false);
+    expect(() => parseEnv({ ...valid, WORKERS_ENABLED: 'yes' })).toThrow(/WORKERS_ENABLED/);
   });
 
   it.each(['0', '70000', 'abc'])('rejects port %s', (port) => {

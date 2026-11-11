@@ -24,8 +24,8 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 | 2     | Merchants, login, API keys, rate limiting               | Done    |
 | 3     | Receiving accounts, orders, payments, UPI links         | Done    |
 | 4     | Payment verification, reconciliation, refunds           | Done    |
-| 5     | Webhooks                                                | Next    |
-| 6     | Hosted checkout                                         | Planned |
+| 5     | Webhooks                                                | Done    |
+| 6     | Hosted checkout                                         | Next    |
 | 7     | Merchant dashboard                                      | Planned |
 | 8     | Node SDK and demo shop                                  | Planned |
 | 9     | Hardening and API docs                                  | Planned |
