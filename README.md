@@ -23,8 +23,8 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 | 1     | Foundation: monorepo, database schema, API skeleton, CI | Done    |
 | 2     | Merchants, login, API keys, rate limiting               | Done    |
 | 3     | Receiving accounts, orders, payments, UPI links         | Done    |
-| 4     | Payment verification, reconciliation, refunds           | Next    |
-| 5     | Webhooks                                                | Planned |
+| 4     | Payment verification, reconciliation, refunds           | Done    |
+| 5     | Webhooks                                                | Next    |
 | 6     | Hosted checkout                                         | Planned |
 | 7     | Merchant dashboard                                      | Planned |
 | 8     | Node SDK and demo shop                                  | Planned |
@@ -57,24 +57,50 @@ Dashboard endpoints use a session token (`Authorization: Bearer <token>`).
 Merchant-server endpoints use an API key over HTTP basic auth (key id as the
 username, key secret as the password).
 
-| Endpoint                                   | Auth    | Purpose                                                       |
-| ------------------------------------------ | ------- | ------------------------------------------------------------- |
-| `POST /v1/auth/signup`                     | none    | Create a merchant account and sign in                         |
-| `POST /v1/auth/login`                      | none    | Sign in                                                       |
-| `POST /v1/auth/logout`                     | session | End the session                                               |
-| `GET /v1/auth/me`                          | session | The signed-in merchant                                        |
-| `POST /v1/api-keys`                        | session | Create a key; the secret is shown once                        |
-| `GET /v1/api-keys`                         | session | List keys                                                     |
-| `DELETE /v1/api-keys/:id`                  | session | Revoke a key                                                  |
-| `GET /v1/account`                          | API key | Check a key works and which mode it is in                     |
-| `POST /v1/receiving-accounts`              | session | Register a UPI id or bank account to be paid into             |
-| `GET /v1/receiving-accounts`               | session | List receiving accounts (account numbers masked)              |
-| `POST /v1/receiving-accounts/:id/default`  | session | Make an account the default for its type                      |
-| `DELETE /v1/receiving-accounts/:id`        | session | Stop using an account                                         |
-| `POST /v1/orders`                          | API key | Create an order for an amount                                 |
-| `GET /v1/orders`, `GET /v1/orders/:id`     | API key | List or fetch orders                                          |
-| `POST /v1/orders/:id/payments`             | API key | Start a payment; returns the UPI link and QR, or bank details |
-| `GET /v1/payments`, `GET /v1/payments/:id` | API key | List or fetch payments                                        |
+| Endpoint                                   | Auth     | Purpose                                                       |
+| ------------------------------------------ | -------- | ------------------------------------------------------------- |
+| `POST /v1/auth/signup`                     | none     | Create a merchant account and sign in                         |
+| `POST /v1/auth/login`                      | none     | Sign in                                                       |
+| `POST /v1/auth/logout`                     | session  | End the session                                               |
+| `GET /v1/auth/me`                          | session  | The signed-in merchant                                        |
+| `POST /v1/api-keys`                        | session  | Create a key; the secret is shown once                        |
+| `GET /v1/api-keys`                         | session  | List keys                                                     |
+| `DELETE /v1/api-keys/:id`                  | session  | Revoke a key                                                  |
+| `GET /v1/account`                          | API key  | Check a key works and which mode it is in                     |
+| `POST /v1/receiving-accounts`              | session  | Register a UPI id or bank account to be paid into             |
+| `GET /v1/receiving-accounts`               | session  | List receiving accounts (account numbers masked)              |
+| `POST /v1/receiving-accounts/:id/default`  | session  | Make an account the default for its type                      |
+| `DELETE /v1/receiving-accounts/:id`        | session  | Stop using an account                                         |
+| `POST /v1/orders`                          | API key  | Create an order for an amount                                 |
+| `GET /v1/orders`, `GET /v1/orders/:id`     | API key  | List or fetch orders                                          |
+| `POST /v1/orders/:id/payments`             | API key  | Start a payment; returns the UPI link and QR, or bank details |
+| `GET /v1/payments`, `GET /v1/payments/:id` | API key  | List or fetch payments                                        |
+| `POST /v1/payments/:id/utr`                | API key  | Record the bank reference the customer gives after paying     |
+| `POST /v1/payments/:id/confirm`            | API key  | Merchant confirms the money arrived; marks the order paid     |
+| `POST /v1/payments/:id/reject`             | API key  | Merchant reports the money did not arrive                     |
+| `POST /v1/payments/:id/simulate`           | test key | Make a test payment succeed or fail                           |
+| `POST /v1/reconciliation/match`            | API key  | Capture payments proven by bank statement lines               |
+| `POST /v1/payments/:id/refunds`            | API key  | Record a full or partial refund                               |
+| `POST /v1/refunds/:id/processed`           | API key  | Mark a refund as sent, with its bank reference                |
+| `POST /v1/refunds/:id/cancel`              | API key  | Withdraw a pending refund                                     |
+| `GET /v1/refunds`, `GET /v1/refunds/:id`   | API key  | List or fetch refunds                                         |
+
+**How a payment becomes paid.** The gateway never sees the money move, so "paid" always
+rests on evidence:
+
+| Payment status         | Meaning                                                            |
+| ---------------------- | ------------------------------------------------------------------ |
+| `created`              | Waiting for the customer to pay                                    |
+| `pending_verification` | The customer says they paid and gave a reference. Not proof.       |
+| `captured`             | Confirmed by the merchant, a bank statement line, or the simulator |
+| `failed`               | The merchant checked and the money did not arrive                  |
+
+A statement line captures a payment only if it identifies exactly one open payment (by
+bank reference or by the payment's own reference in the narration) and the amount matches
+to the paisa. A failed payment can still be captured if the money turns up later.
+
+**Refunds** are recorded, not sent: the merchant returns the money from their own bank,
+and the gateway tracks it and stops refunds exceeding what was paid.
 
 **Test and live mode.** A test key (`pg_test_...`) needs no setup: payments point at a
 sandbox payee and no money can move. A live key (`pg_live_...`) pays into the merchant's

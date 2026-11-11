@@ -35,11 +35,11 @@ enum OrderStatus {
   expired
 }
 
+// Cards are absent on purpose: a card payment cannot reach a bank account without
+// an acquiring bank, which this gateway does not use.
 enum PaymentMethod {
   upi
   bank_transfer
-  // Simulated card, available in test mode only. Real cards need an acquiring bank.
-  test_card
 }
 
 enum PaymentStatus {

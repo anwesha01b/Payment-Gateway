@@ -13,6 +13,7 @@ import {
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { hasExpired } from '../orders/order.presenter.js';
+import { lockOrder } from '../orders/order-lock.js';
 import { ReceivingAccountsService } from '../receiving-accounts/receiving-accounts.service.js';
 import type { CreatablePaymentMethod, ListPaymentsQuery } from './payments.schemas.js';
 
@@ -55,7 +56,7 @@ export class PaymentsService {
     return this.prisma.$transaction(async (tx) => {
       // Lock the order so that two simultaneous attempts, or an attempt racing a
       // payment confirmation, see the order one at a time.
-      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+      await lockOrder(tx, orderId);
       const order = await tx.order.findFirst({ where: { id: orderId, ...scope(caller) } });
       if (!order) {
         throw ApiError.notFound('Order not found');
@@ -118,7 +119,7 @@ export class PaymentsService {
       }
     }
     return this.prisma.payment.findMany({
-      where: { ...scope(caller), orderId: query.order_id },
+      where: { ...scope(caller), orderId: query.order_id, status: query.status },
       ...pageArgs(query),
     });
   }

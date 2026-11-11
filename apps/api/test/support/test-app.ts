@@ -73,10 +73,49 @@ export async function deleteTestMerchants(app: NestExpressApplication): Promise<
   const prisma = app.get(PrismaService);
   const testMerchant = { email: { endsWith: TEST_EMAIL_DOMAIN } };
   // Children first: every table below has a foreign key to the one after it or to merchants.
+  await prisma.event.deleteMany({ where: { merchant: testMerchant } });
+  await prisma.refund.deleteMany({ where: { merchant: testMerchant } });
   await prisma.payment.deleteMany({ where: { merchant: testMerchant } });
   await prisma.order.deleteMany({ where: { merchant: testMerchant } });
   await prisma.receivingAccount.deleteMany({ where: { merchant: testMerchant } });
   await prisma.idempotencyKey.deleteMany({ where: { merchant: testMerchant } });
   await prisma.apiKey.deleteMany({ where: { merchant: testMerchant } });
   await prisma.merchant.deleteMany({ where: testMerchant });
+}
+
+export interface TestPayment {
+  id: string;
+  orderId: string;
+  /** The payment id without its prefix: what appears in the customer's bank transfer. */
+  reference: string;
+}
+
+/** Creates an order and starts a UPI payment for it. */
+export async function startPayment(
+  app: NestExpressApplication,
+  key: TestApiKey,
+  amount = 49950,
+): Promise<TestPayment> {
+  const http = request(app.getHttpServer());
+  const order = await http.post('/v1/orders').auth(key.keyId, key.secret).send({ amount });
+  expect(order.status).toBe(201);
+  const payment = await http
+    .post(`/v1/orders/${order.body.id}/payments`)
+    .auth(key.keyId, key.secret)
+    .send({ method: 'upi' });
+  expect(payment.status).toBe(201);
+  return {
+    id: payment.body.id,
+    orderId: order.body.id,
+    reference: payment.body.instructions.reference,
+  };
+}
+
+/** Event types recorded for a merchant, oldest first. */
+export async function eventTypes(app: NestExpressApplication, merchantId: string) {
+  const events = await app.get(PrismaService).event.findMany({
+    where: { merchantId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+  return events.map((event) => event.type);
 }
