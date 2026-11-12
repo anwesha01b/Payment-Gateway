@@ -8,5 +8,13 @@
     "node": true,
     "browser": true
   },
-  "ignorePatterns": ["**/dist/**", "**/generated/**", "**/.next/**"]
+  "ignorePatterns": ["**/dist/**", "**/generated/**", "**/.next/**"],
+  "overrides": [
+    {
+      "files": ["apps/demo-shop/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
 }

@@ -18,17 +18,17 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 
 ## Status
 
-| Phase | Scope                                                   | State   |
-| ----- | ------------------------------------------------------- | ------- |
-| 1     | Foundation: monorepo, database schema, API skeleton, CI | Done    |
-| 2     | Merchants, login, API keys, rate limiting               | Done    |
-| 3     | Receiving accounts, orders, payments, UPI links         | Done    |
-| 4     | Payment verification, reconciliation, refunds           | Done    |
-| 5     | Webhooks                                                | Done    |
-| 6     | Hosted checkout                                         | Done    |
-| 7     | Merchant dashboard                                      | Done    |
-| 8     | Node SDK and demo shop                                  | Next    |
-| 9     | Hardening and API docs                                  | Planned |
+| Phase | Scope                                                   | State |
+| ----- | ------------------------------------------------------- | ----- |
+| 1     | Foundation: monorepo, database schema, API skeleton, CI | Done  |
+| 2     | Merchants, login, API keys, rate limiting               | Done  |
+| 3     | Receiving accounts, orders, payments, UPI links         | Done  |
+| 4     | Payment verification, reconciliation, refunds           | Done  |
+| 5     | Webhooks                                                | Done  |
+| 6     | Hosted checkout                                         | Done  |
+| 7     | Merchant dashboard                                      | Done  |
+| 8     | Node SDK and demo shop                                  | Done  |
+| 9     | Hardening and API docs                                  | Next  |
 
 ## Layout
 
@@ -36,6 +36,8 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 apps/api          NestJS REST API (PostgreSQL via Prisma, Redis)
 apps/checkout     Next.js hosted checkout page and the checkout.js embed script
 apps/dashboard    Next.js merchant dashboard
+apps/demo-shop    A tiny shop showing a complete integration, built on the SDK
+packages/sdk-node Node.js client for the API (@paygate/node)
 packages/shared   Types and helpers shared across apps (ids, money, error codes)
 ```
 
@@ -117,6 +119,32 @@ to the paisa. A failed payment can still be captured if the money turns up later
 
 **Refunds** are recorded, not sent: the merchant returns the money from their own bank,
 and the gateway tracks it and stops refunds exceeding what was paid.
+
+**Integrating from Node.** The SDK in `packages/sdk-node` wraps the API, retries safely
+and verifies webhooks. See its [README](packages/sdk-node/README.md).
+
+```ts
+import { PayGate } from '@paygate/node';
+
+const paygate = new PayGate({ keyId: 'pg_test_...', keySecret: '...' });
+const order = await paygate.orders.create({ amount: 49950, receipt: 'INV-42' });
+// send the customer to <checkout url>/pay/<order.id>
+```
+
+**Demo shop.** A complete example integration in about 300 lines, with no framework. With
+`pnpm dev` running:
+
+```bash
+pnpm --filter @paygate/demo-shop configure   # once: creates a demo merchant, key and webhook
+pnpm --filter @paygate/demo-shop start       # then open http://localhost:3003
+```
+
+Buy something, press "Simulate success" on the payment page, and the shop marks the order
+paid when the webhook arrives. Its code shows the three rules of a safe integration: take
+the price from your own catalogue, never from the browser; treat the page the customer
+returns to as a hint and ask the server; and verify every webhook's signature. The
+`configure` script also writes a dashboard login for the demo merchant to
+`apps/demo-shop/.env`.
 
 **Dashboard.** Open `http://localhost:3002`, create an account, and you can:
 

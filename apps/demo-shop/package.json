@@ -1,0 +1,22 @@
+{
+  "name": "@paygate/demo-shop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A tiny shop showing how a merchant integrates PayGate with the Node SDK.",
+  "type": "module",
+  "scripts": {
+    "configure": "node src/setup.ts",
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@paygate/node": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.2"
+  }
+}

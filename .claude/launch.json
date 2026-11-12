@@ -18,6 +18,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@paygate/dashboard", "dev"],
       "port": 3002
+    },
+    {
+      "name": "demo-shop",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@paygate/demo-shop", "start"],
+      "port": 3003
     }
   ]
 }
