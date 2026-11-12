@@ -47,6 +47,7 @@ describe('Orders (e2e)', () => {
         amount_due: 49950,
         currency: 'INR',
         receipt: null,
+        callback_url: null,
         status: 'created',
         notes: {},
         expires_at: expect.any(String),

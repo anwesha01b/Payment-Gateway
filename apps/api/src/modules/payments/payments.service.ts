@@ -17,6 +17,12 @@ import { lockOrder } from '../orders/order-lock.js';
 import { ReceivingAccountsService } from '../receiving-accounts/receiving-accounts.service.js';
 import type { CreatablePaymentMethod, ListPaymentsQuery } from './payments.schemas.js';
 
+/** Whose data an operation may touch: one merchant, in one mode. */
+export interface PaymentScope {
+  merchantId: string;
+  mode: Mode;
+}
+
 export type PaymentWithOrder = Payment & { order: Order };
 
 /** Stops a runaway integration from creating attempts without end. */
@@ -41,7 +47,7 @@ export class PaymentsService {
 
   /** Starts a payment attempt for an order. The customer then pays the merchant directly. */
   async create(
-    caller: ApiCaller,
+    caller: PaymentScope,
     orderId: string,
     method: CreatablePaymentMethod,
   ): Promise<PaymentWithOrder> {
@@ -129,7 +135,7 @@ export class PaymentsService {
    * Test payments move no money and need no setup: they use the sandbox payee.
    */
   private async chooseReceivingAccount(
-    caller: ApiCaller,
+    caller: PaymentScope,
     method: CreatablePaymentMethod,
   ): Promise<string | null> {
     if (caller.mode === Mode.test) {
@@ -147,6 +153,6 @@ export class PaymentsService {
   }
 }
 
-function scope(caller: ApiCaller) {
+function scope(caller: PaymentScope) {
   return { merchantId: caller.merchantId, mode: caller.mode };
 }

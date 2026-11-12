@@ -11,6 +11,14 @@ const MAX_EXPIRY_SECONDS = 7 * DAY;
 
 const MAX_NOTES = 15;
 
+function isHttpUrl(value: string): boolean {
+  if (!URL.canParse(value)) {
+    return false;
+  }
+  const { protocol, username, password } = new URL(value);
+  return (protocol === 'https:' || protocol === 'http:') && !username && !password;
+}
+
 export const createOrderSchema = z.strictObject({
   amount: z
     .number('amount is required and must be a number')
@@ -21,6 +29,13 @@ export const createOrderSchema = z.strictObject({
   currency: z.literal(Currency.INR, 'currency must be "INR"').default(Currency.INR),
   /** The merchant's own reference, e.g. their invoice or cart number. */
   receipt: z.string().trim().min(1).max(64, 'receipt must be at most 64 characters').optional(),
+  /** Where the hosted checkout page sends the customer once the order is paid. */
+  callback_url: z
+    .string()
+    .trim()
+    .max(2048, 'callback_url must be at most 2048 characters')
+    .refine(isHttpUrl, 'callback_url must be an http or https URL')
+    .optional(),
   /** Free-form key-value data the merchant wants to attach. */
   notes: z
     .record(

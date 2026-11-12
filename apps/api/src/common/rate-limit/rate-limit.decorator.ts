@@ -19,6 +19,20 @@ export const DEFAULT_RATE_LIMIT: NamedRateLimit = {
 /** Sign-up and login: strict, to slow down password guessing and account spam. */
 export const AUTH_RATE_LIMIT: NamedRateLimit = { name: 'auth', limit: 10, windowSeconds: 60 };
 
+/** The hosted checkout page, which polls for the payment's status. */
+export const CHECKOUT_RATE_LIMIT: NamedRateLimit = {
+  name: 'checkout',
+  limit: 120,
+  windowSeconds: 60,
+};
+
+/** Reference numbers typed in by a customer: few are needed, and guessing must be slow. */
+export const CHECKOUT_UTR_RATE_LIMIT: NamedRateLimit = {
+  name: 'checkout-utr',
+  limit: 10,
+  windowSeconds: 60,
+};
+
 /** Per API key, applied after the key is authenticated. */
 export const API_KEY_RATE_LIMIT: RateLimitRule = { limit: 600, windowSeconds: 60 };
 

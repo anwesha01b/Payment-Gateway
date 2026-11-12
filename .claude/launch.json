@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@paygate/api", "start:dev"],
+      "port": 3000
+    },
+    {
+      "name": "checkout",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@paygate/checkout", "dev"],
+      "port": 3001
+    }
+  ]
+}

@@ -20,6 +20,7 @@ export class OrdersService {
         amount: input.amount,
         currency: input.currency,
         receipt: input.receipt,
+        callbackUrl: input.callback_url,
         notes: input.notes,
         expiresAt: new Date(Date.now() + input.expires_in * 1000),
       },

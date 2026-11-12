@@ -10,6 +10,6 @@ import { PaymentsService } from './payments.service.js';
   imports: [ApiKeysModule, ReceivingAccountsModule],
   controllers: [PaymentsController],
   providers: [PaymentsService, PaymentInstructionsService, PaymentVerificationService],
-  exports: [PaymentsService, PaymentVerificationService],
+  exports: [PaymentsService, PaymentVerificationService, PaymentInstructionsService],
 })
 export class PaymentsModule {}

@@ -4,3 +4,5 @@ packages:
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+  # Optional image optimiser pulled in by Next.js; not used.
+  sharp: false

@@ -17,13 +17,7 @@ import { presentOrder } from '../orders/order.presenter.js';
 import { lockOrder } from '../orders/order-lock.js';
 import { presentPayment } from './payment.presenter.js';
 import { assertTransition } from './payment-state.js';
-import type { PaymentWithOrder } from './payments.service.js';
-
-/** Whose data an operation may touch: one merchant, in one mode. */
-export interface PaymentScope {
-  merchantId: string;
-  mode: Mode;
-}
+import type { PaymentScope, PaymentWithOrder } from './payments.service.js';
 
 export const FailureCode = {
   RejectedByMerchant: 'rejected_by_merchant',

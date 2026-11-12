@@ -11,6 +11,7 @@ import { PrismaModule } from './infra/prisma/prisma.module.js';
 import { RedisModule } from './infra/redis/redis.module.js';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { EventsApiModule } from './modules/events/events-api.module.js';
 import { EventsModule } from './modules/events/events.module.js';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
@@ -43,6 +44,7 @@ import { ReceivingAccountsModule } from './modules/receiving-accounts/receiving-
     ReconciliationModule,
     RefundsModule,
     EventsApiModule,
+    CheckoutModule,
     WebhooksModule,
     MaintenanceModule,
   ],

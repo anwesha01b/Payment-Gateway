@@ -4,10 +4,8 @@ import { ApiError } from '../../common/errors/api-error.js';
 import { type Payment, PaymentStatus, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { canTransition } from '../payments/payment-state.js';
-import {
-  type PaymentScope,
-  PaymentVerificationService,
-} from '../payments/payment-verification.service.js';
+import { PaymentVerificationService } from '../payments/payment-verification.service.js';
+import type { PaymentScope } from '../payments/payments.service.js';
 import { extractClues, type StatementEntry } from './statement-matcher.js';
 
 export type MatchOutcome =

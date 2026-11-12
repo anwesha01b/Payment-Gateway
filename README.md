@@ -25,8 +25,8 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 | 3     | Receiving accounts, orders, payments, UPI links         | Done    |
 | 4     | Payment verification, reconciliation, refunds           | Done    |
 | 5     | Webhooks                                                | Done    |
-| 6     | Hosted checkout                                         | Next    |
-| 7     | Merchant dashboard                                      | Planned |
+| 6     | Hosted checkout                                         | Done    |
+| 7     | Merchant dashboard                                      | Next    |
 | 8     | Node SDK and demo shop                                  | Planned |
 | 9     | Hardening and API docs                                  | Planned |
 
@@ -34,6 +34,7 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 
 ```
 apps/api          NestJS REST API (PostgreSQL via Prisma, Redis)
+apps/checkout     Next.js hosted checkout page and the checkout.js embed script
 packages/shared   Types and helpers shared across apps (ids, money, error codes)
 ```
 
@@ -46,7 +47,7 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 pnpm infra:up      # Postgres on localhost:5433, Redis on localhost:6379
 pnpm db:deploy     # apply database migrations
-pnpm dev           # API on http://localhost:3000
+pnpm dev           # API on http://localhost:3000, checkout on http://localhost:3001
 ```
 
 Check it is up: `GET http://localhost:3000/health/ready`.
@@ -57,40 +58,44 @@ Dashboard endpoints use a session token (`Authorization: Bearer <token>`).
 Merchant-server endpoints use an API key over HTTP basic auth (key id as the
 username, key secret as the password).
 
-| Endpoint                                   | Auth     | Purpose                                                       |
-| ------------------------------------------ | -------- | ------------------------------------------------------------- |
-| `POST /v1/auth/signup`                     | none     | Create a merchant account and sign in                         |
-| `POST /v1/auth/login`                      | none     | Sign in                                                       |
-| `POST /v1/auth/logout`                     | session  | End the session                                               |
-| `GET /v1/auth/me`                          | session  | The signed-in merchant                                        |
-| `POST /v1/api-keys`                        | session  | Create a key; the secret is shown once                        |
-| `GET /v1/api-keys`                         | session  | List keys                                                     |
-| `DELETE /v1/api-keys/:id`                  | session  | Revoke a key                                                  |
-| `GET /v1/account`                          | API key  | Check a key works and which mode it is in                     |
-| `POST /v1/receiving-accounts`              | session  | Register a UPI id or bank account to be paid into             |
-| `GET /v1/receiving-accounts`               | session  | List receiving accounts (account numbers masked)              |
-| `POST /v1/receiving-accounts/:id/default`  | session  | Make an account the default for its type                      |
-| `DELETE /v1/receiving-accounts/:id`        | session  | Stop using an account                                         |
-| `POST /v1/orders`                          | API key  | Create an order for an amount                                 |
-| `GET /v1/orders`, `GET /v1/orders/:id`     | API key  | List or fetch orders                                          |
-| `POST /v1/orders/:id/payments`             | API key  | Start a payment; returns the UPI link and QR, or bank details |
-| `GET /v1/payments`, `GET /v1/payments/:id` | API key  | List or fetch payments                                        |
-| `POST /v1/payments/:id/utr`                | API key  | Record the bank reference the customer gives after paying     |
-| `POST /v1/payments/:id/confirm`            | API key  | Merchant confirms the money arrived; marks the order paid     |
-| `POST /v1/payments/:id/reject`             | API key  | Merchant reports the money did not arrive                     |
-| `POST /v1/payments/:id/simulate`           | test key | Make a test payment succeed or fail                           |
-| `POST /v1/reconciliation/match`            | API key  | Capture payments proven by bank statement lines               |
-| `POST /v1/payments/:id/refunds`            | API key  | Record a full or partial refund                               |
-| `POST /v1/refunds/:id/processed`           | API key  | Mark a refund as sent, with its bank reference                |
-| `POST /v1/refunds/:id/cancel`              | API key  | Withdraw a pending refund                                     |
-| `GET /v1/refunds`, `GET /v1/refunds/:id`   | API key  | List or fetch refunds                                         |
-| `POST /v1/webhook-endpoints`               | session  | Register a URL to notify; the signing secret is shown once    |
-| `GET /v1/webhook-endpoints`                | session  | List webhook endpoints                                        |
-| `PATCH /v1/webhook-endpoints/:id`          | session  | Change the URL or event types, or disable it                  |
-| `DELETE /v1/webhook-endpoints/:id`         | session  | Delete an endpoint and its delivery log                       |
-| `GET /v1/webhook-endpoints/:id/deliveries` | session  | Delivery log: status, attempts, last error                    |
-| `POST /v1/webhook-deliveries/:id/retry`    | session  | Send a delivery again now                                     |
-| `GET /v1/events`, `GET /v1/events/:id`     | API key  | Everything that happened, for catching up after downtime      |
+| Endpoint                                              | Auth     | Purpose                                                       |
+| ----------------------------------------------------- | -------- | ------------------------------------------------------------- |
+| `POST /v1/auth/signup`                                | none     | Create a merchant account and sign in                         |
+| `POST /v1/auth/login`                                 | none     | Sign in                                                       |
+| `POST /v1/auth/logout`                                | session  | End the session                                               |
+| `GET /v1/auth/me`                                     | session  | The signed-in merchant                                        |
+| `POST /v1/api-keys`                                   | session  | Create a key; the secret is shown once                        |
+| `GET /v1/api-keys`                                    | session  | List keys                                                     |
+| `DELETE /v1/api-keys/:id`                             | session  | Revoke a key                                                  |
+| `GET /v1/account`                                     | API key  | Check a key works and which mode it is in                     |
+| `POST /v1/receiving-accounts`                         | session  | Register a UPI id or bank account to be paid into             |
+| `GET /v1/receiving-accounts`                          | session  | List receiving accounts (account numbers masked)              |
+| `POST /v1/receiving-accounts/:id/default`             | session  | Make an account the default for its type                      |
+| `DELETE /v1/receiving-accounts/:id`                   | session  | Stop using an account                                         |
+| `POST /v1/orders`                                     | API key  | Create an order for an amount                                 |
+| `GET /v1/orders`, `GET /v1/orders/:id`                | API key  | List or fetch orders                                          |
+| `POST /v1/orders/:id/payments`                        | API key  | Start a payment; returns the UPI link and QR, or bank details |
+| `GET /v1/payments`, `GET /v1/payments/:id`            | API key  | List or fetch payments                                        |
+| `POST /v1/payments/:id/utr`                           | API key  | Record the bank reference the customer gives after paying     |
+| `POST /v1/payments/:id/confirm`                       | API key  | Merchant confirms the money arrived; marks the order paid     |
+| `POST /v1/payments/:id/reject`                        | API key  | Merchant reports the money did not arrive                     |
+| `POST /v1/payments/:id/simulate`                      | test key | Make a test payment succeed or fail                           |
+| `POST /v1/reconciliation/match`                       | API key  | Capture payments proven by bank statement lines               |
+| `POST /v1/payments/:id/refunds`                       | API key  | Record a full or partial refund                               |
+| `POST /v1/refunds/:id/processed`                      | API key  | Mark a refund as sent, with its bank reference                |
+| `POST /v1/refunds/:id/cancel`                         | API key  | Withdraw a pending refund                                     |
+| `GET /v1/refunds`, `GET /v1/refunds/:id`              | API key  | List or fetch refunds                                         |
+| `POST /v1/webhook-endpoints`                          | session  | Register a URL to notify; the signing secret is shown once    |
+| `GET /v1/webhook-endpoints`                           | session  | List webhook endpoints                                        |
+| `PATCH /v1/webhook-endpoints/:id`                     | session  | Change the URL or event types, or disable it                  |
+| `DELETE /v1/webhook-endpoints/:id`                    | session  | Delete an endpoint and its delivery log                       |
+| `GET /v1/webhook-endpoints/:id/deliveries`            | session  | Delivery log: status, attempts, last error                    |
+| `POST /v1/webhook-deliveries/:id/retry`               | session  | Send a delivery again now                                     |
+| `GET /v1/events`, `GET /v1/events/:id`                | API key  | Everything that happened, for catching up after downtime      |
+| `GET /v1/checkout/orders/:id`                         | order id | What the checkout page shows; polled for status               |
+| `POST /v1/checkout/orders/:id/payments`               | order id | Start or resume paying by a method                            |
+| `POST /v1/checkout/orders/:id/payments/:pid/utr`      | order id | Customer reports their bank reference                         |
+| `POST /v1/checkout/orders/:id/payments/:pid/simulate` | order id | Test orders only: finish the payment                          |
 
 **How a payment becomes paid.** The gateway never sees the money move, so "paid" always
 rests on evidence:
@@ -108,6 +113,36 @@ to the paisa. A failed payment can still be captured if the money turns up later
 
 **Refunds** are recorded, not sent: the merchant returns the money from their own bank,
 and the gateway tracks it and stops refunds exceeding what was paid.
+
+**Hosted checkout.** Create an order on your server, then send the customer to
+`http://localhost:3001/pay/<order id>`. The page shows the UPI QR code or bank details,
+takes the customer's bank reference, and updates by itself when the payment is confirmed.
+Pass `callback_url` when creating the order to send the customer back to your site
+afterwards, with `order_id`, `payment_id` and `status` added to the URL.
+
+To open the checkout on top of your own page instead:
+
+```html
+<script src="http://localhost:3001/checkout.js"></script>
+<script>
+  PayGate.open({
+    orderId: 'order_...',
+    onSuccess: (result) => {
+      /* update the page */
+    },
+    onClose: () => {},
+  });
+</script>
+```
+
+`onSuccess`, and the parameters on `callback_url`, come from the customer's browser and can
+be faked. Use them to update what the customer sees. Release goods only after your server
+has confirmed the payment, from the webhook or by fetching the order with your API key.
+Try it at `http://localhost:3001/embed-demo.html`.
+
+The checkout endpoints take no API key, because a browser cannot keep one secret. Knowing
+the order id is what grants access; ids are 16 random characters and cannot be guessed.
+They are the only endpoints other websites' scripts may call.
 
 **Webhooks.** Each event is sent as a `POST` with a JSON body
 `{ id, type, mode, created_at, data }`, where `data` is the resource as the API returns it.

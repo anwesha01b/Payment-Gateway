@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>checkout.js demo</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 32rem;
+        margin: 4rem auto;
+        padding: 0 1rem;
+        line-height: 1.5;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+        font: inherit;
+        font-family: monospace;
+      }
+      button {
+        margin-top: 0.75rem;
+        padding: 0.6rem 1rem;
+        font: inherit;
+        cursor: pointer;
+      }
+      #log {
+        margin-top: 1.5rem;
+        white-space: pre-wrap;
+        font-family: monospace;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>checkout.js demo</h1>
+    <p>
+      A stand-in for a merchant's page. Paste an order id created with your API key, then open the
+      checkout on top of this page.
+    </p>
+    <label for="order">Order id</label>
+    <input id="order" placeholder="order_9A33XWu170gUtm8k" />
+    <button id="pay" type="button">Pay now</button>
+    <div id="log" aria-live="polite"></div>
+
+    <script src="/checkout.js"></script>
+    <script>
+      var log = document.getElementById('log');
+      var input = document.getElementById('order');
+      input.value = new URLSearchParams(location.search).get('order') || '';
+
+      document.getElementById('pay').addEventListener('click', function () {
+        try {
+          PayGate.open({
+            orderId: input.value.trim(),
+            onSuccess: function (result) {
+              log.textContent += 'onSuccess ' + JSON.stringify(result) + '\n';
+            },
+            onClose: function () {
+              log.textContent += 'onClose\n';
+            },
+          });
+        } catch (error) {
+          log.textContent += error.message + '\n';
+        }
+      });
+    </script>
+  </body>
+</html>

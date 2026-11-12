@@ -5,7 +5,8 @@
     "no-console": "error"
   },
   "env": {
-    "node": true
+    "node": true,
+    "browser": true
   },
-  "ignorePatterns": ["**/dist/**", "**/generated/**"]
+  "ignorePatterns": ["**/dist/**", "**/generated/**", "**/.next/**"]
 }

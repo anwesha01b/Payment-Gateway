@@ -141,19 +141,21 @@ model ReceivingAccount {
 }
 
 model Order {
-  id         String      @id
-  merchantId String      @map("merchant_id")
-  mode       Mode
-  amount     Int
-  amountPaid Int         @default(0) @map("amount_paid")
-  currency   String      @default("INR")
+  id          String      @id
+  merchantId  String      @map("merchant_id")
+  mode        Mode
+  amount      Int
+  amountPaid  Int         @default(0) @map("amount_paid")
+  currency    String      @default("INR")
   // The merchant's own reference for this order, e.g. their cart or invoice number.
-  receipt    String?
-  status     OrderStatus @default(created)
-  notes      Json?
-  expiresAt  DateTime    @map("expires_at")
-  createdAt  DateTime    @default(now()) @map("created_at")
-  updatedAt  DateTime    @updatedAt @map("updated_at")
+  receipt     String?
+  // Where the hosted checkout sends the customer after they pay.
+  callbackUrl String?     @map("callback_url")
+  status      OrderStatus @default(created)
+  notes       Json?
+  expiresAt   DateTime    @map("expires_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
 
   merchant Merchant  @relation(fields: [merchantId], references: [id])
   payments Payment[]

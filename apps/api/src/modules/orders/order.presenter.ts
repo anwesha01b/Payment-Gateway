@@ -7,6 +7,7 @@ export interface OrderResponse {
   amount_due: number;
   currency: string;
   receipt: string | null;
+  callback_url: string | null;
   status: OrderStatus;
   notes: Record<string, string>;
   expires_at: string;
@@ -29,6 +30,7 @@ export function presentOrder(order: Order): OrderResponse {
     amount_due: order.amount - order.amountPaid,
     currency: order.currency,
     receipt: order.receipt,
+    callback_url: order.callbackUrl,
     // Reported as expired from the moment the deadline passes, without waiting
     // for the stored status to be updated.
     status: hasExpired(order) ? OrderStatus.expired : order.status,
