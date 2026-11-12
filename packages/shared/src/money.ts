@@ -39,6 +39,22 @@ export function toMajorUnitString(amount: number, currency: Currency = Currency.
   return `${sign}${major}.${minor}`;
 }
 
+const MAJOR_UNITS = /^\d{1,9}(\.\d{1,2})?$/;
+
+/**
+ * Reads an amount a person typed in major units ("1,299.50", "₹ 500") into
+ * paise. Works on the digits, not on a float, so no rounding error can creep in.
+ * Returns null for anything that is not a plain positive amount.
+ */
+export function parseMajorUnits(input: string): number | null {
+  const cleaned = input.replace(/[₹,\s]/g, '');
+  if (!MAJOR_UNITS.test(cleaned)) {
+    return null;
+  }
+  const [major = '0', minor = ''] = cleaned.split('.');
+  return Number(major) * MINOR_UNITS_PER_MAJOR.INR + Number(minor.padEnd(2, '0'));
+}
+
 /** Display string for people, e.g. 12345050 -> "₹1,23,450.50". */
 export function formatAmount(amount: number, currency: Currency = Currency.INR): string {
   assertInteger(amount);

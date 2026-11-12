@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { IdPrefix } from '@paygate/shared';
+import { formatAmount, IdPrefix } from '@paygate/shared';
 import { ApiError } from '../../common/errors/api-error.js';
 import { type Payment, PaymentStatus, type Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
@@ -74,7 +74,7 @@ export class ReconciliationService {
       return {
         outcome: 'amount_mismatch',
         payment_id: payment.id,
-        detail: `Payment is for ${payment.amount} paise, statement line is for ${entry.amount}`,
+        detail: `The payment is for ${formatAmount(payment.amount)}, but the statement line is for ${formatAmount(entry.amount)}`,
       };
     }
 

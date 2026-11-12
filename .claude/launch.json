@@ -12,6 +12,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@paygate/checkout", "dev"],
       "port": 3001
+    },
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@paygate/dashboard", "dev"],
+      "port": 3002
     }
   ]
 }

@@ -3,7 +3,7 @@ import { isValidAmount } from '@paygate/shared';
 import { z } from 'zod';
 import type { ApiCaller } from '../../common/http/request-auth.js';
 import { ZodPipe } from '../../common/validation/zod.pipe.js';
-import { ApiKeyGuard, CurrentApiCaller } from '../api-keys/api-key.guard.js';
+import { MerchantApiGuard, CurrentApiCaller } from '../api-keys/merchant-api.guard.js';
 import { utrField } from '../payments/payments.schemas.js';
 import {
   type MatchOutcome,
@@ -39,7 +39,7 @@ interface MatchResponse {
 }
 
 @Controller('reconciliation')
-@UseGuards(ApiKeyGuard)
+@UseGuards(MerchantApiGuard)
 export class ReconciliationController {
   constructor(private readonly reconciliation: ReconciliationService) {}
 

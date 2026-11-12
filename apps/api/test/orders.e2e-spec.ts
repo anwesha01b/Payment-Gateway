@@ -86,11 +86,11 @@ describe('Orders (e2e)', () => {
       expect(response.body.error).toMatchObject({ code: 'BAD_REQUEST_ERROR', field });
     });
 
-    it('requires an API key; a dashboard session is not enough', async () => {
+    it('requires credentials', async () => {
       await http().post('/v1/orders').send({ amount: 500 }).expect(401);
       await http()
         .post('/v1/orders')
-        .set('authorization', `Bearer ${merchant.token}`)
+        .auth(key.keyId, 'wrong-secret')
         .send({ amount: 500 })
         .expect(401);
     });

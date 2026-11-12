@@ -12,7 +12,7 @@ import {
 import { ZodPipe } from '../../common/validation/zod.pipe.js';
 import type { Event } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
-import { ApiKeyGuard, CurrentApiCaller } from '../api-keys/api-key.guard.js';
+import { MerchantApiGuard, CurrentApiCaller } from '../api-keys/merchant-api.guard.js';
 
 const listEventsSchema = z.strictObject({
   ...paginationFields,
@@ -32,7 +32,7 @@ interface EventResponse {
  * webhook reached them. A merchant can read this to catch up after downtime.
  */
 @Controller('events')
-@UseGuards(ApiKeyGuard)
+@UseGuards(MerchantApiGuard)
 export class EventsController {
   constructor(private readonly prisma: PrismaService) {}
 

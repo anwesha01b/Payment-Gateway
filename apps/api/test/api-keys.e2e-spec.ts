@@ -144,9 +144,8 @@ describe('API keys (e2e)', () => {
       });
     });
 
-    it('rejects a request with no credentials and a dashboard token', async () => {
+    it('rejects a request with no credentials', async () => {
       await http().get('/v1/account').expect(401);
-      await http().get('/v1/account').set(asMerchant(merchant)).expect(401);
     });
 
     it('stops accepting a key the moment it is revoked', async () => {

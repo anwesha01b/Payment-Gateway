@@ -13,7 +13,7 @@
     "infra:down": "docker compose down",
     "db:migrate": "pnpm --filter @paygate/api db:migrate",
     "db:deploy": "pnpm --filter @paygate/api db:deploy",
-    "dev": "pnpm --filter @paygate/shared build && pnpm --parallel --filter @paygate/api --filter @paygate/checkout dev",
+    "dev": "pnpm --filter @paygate/shared build && pnpm --parallel --filter @paygate/api --filter @paygate/checkout --filter @paygate/dashboard dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "oxlint apps packages",

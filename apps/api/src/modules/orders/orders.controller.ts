@@ -12,7 +12,7 @@ import type { ApiCaller } from '../../common/http/request-auth.js';
 import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor.js';
 import { type Page, toPage } from '../../common/pagination/pagination.js';
 import { ZodPipe } from '../../common/validation/zod.pipe.js';
-import { ApiKeyGuard, CurrentApiCaller } from '../api-keys/api-key.guard.js';
+import { MerchantApiGuard, CurrentApiCaller } from '../api-keys/merchant-api.guard.js';
 import { type OrderResponse, presentOrder } from './order.presenter.js';
 import {
   type CreateOrderInput,
@@ -24,7 +24,7 @@ import { OrdersService } from './orders.service.js';
 
 /** An order is the merchant's request to be paid a fixed amount. Called from the merchant's server. */
 @Controller('orders')
-@UseGuards(ApiKeyGuard)
+@UseGuards(MerchantApiGuard)
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 

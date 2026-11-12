@@ -26,8 +26,8 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 | 4     | Payment verification, reconciliation, refunds           | Done    |
 | 5     | Webhooks                                                | Done    |
 | 6     | Hosted checkout                                         | Done    |
-| 7     | Merchant dashboard                                      | Next    |
-| 8     | Node SDK and demo shop                                  | Planned |
+| 7     | Merchant dashboard                                      | Done    |
+| 8     | Node SDK and demo shop                                  | Next    |
 | 9     | Hardening and API docs                                  | Planned |
 
 ## Layout
@@ -35,6 +35,7 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 ```
 apps/api          NestJS REST API (PostgreSQL via Prisma, Redis)
 apps/checkout     Next.js hosted checkout page and the checkout.js embed script
+apps/dashboard    Next.js merchant dashboard
 packages/shared   Types and helpers shared across apps (ids, money, error codes)
 ```
 
@@ -47,16 +48,18 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 pnpm infra:up      # Postgres on localhost:5433, Redis on localhost:6379
 pnpm db:deploy     # apply database migrations
-pnpm dev           # API on http://localhost:3000, checkout on http://localhost:3001
+pnpm dev           # API on http://localhost:3000, checkout on :3001, dashboard on :3002
 ```
 
 Check it is up: `GET http://localhost:3000/health/ready`.
 
 ## API so far
 
-Dashboard endpoints use a session token (`Authorization: Bearer <token>`).
-Merchant-server endpoints use an API key over HTTP basic auth (key id as the
-username, key secret as the password).
+Two kinds of caller use the API. A merchant's server sends an API key over HTTP basic
+auth (key id as the username, key secret as the password), and the key decides the mode.
+The dashboard sends the signed-in merchant's session token (`Authorization: Bearer <token>`)
+and names the mode in an `X-PayGate-Mode` header. Endpoints marked "API key" below accept
+either; those marked "session" accept only the dashboard.
 
 | Endpoint                                              | Auth     | Purpose                                                       |
 | ----------------------------------------------------- | -------- | ------------------------------------------------------------- |
@@ -92,6 +95,7 @@ username, key secret as the password).
 | `GET /v1/webhook-endpoints/:id/deliveries`            | session  | Delivery log: status, attempts, last error                    |
 | `POST /v1/webhook-deliveries/:id/retry`               | session  | Send a delivery again now                                     |
 | `GET /v1/events`, `GET /v1/events/:id`                | API key  | Everything that happened, for catching up after downtime      |
+| `GET /v1/dashboard/summary`                           | API key  | Totals shown on the dashboard's first screen                  |
 | `GET /v1/checkout/orders/:id`                         | order id | What the checkout page shows; polled for status               |
 | `POST /v1/checkout/orders/:id/payments`               | order id | Start or resume paying by a method                            |
 | `POST /v1/checkout/orders/:id/payments/:pid/utr`      | order id | Customer reports their bank reference                         |
@@ -113,6 +117,21 @@ to the paisa. A failed payment can still be captured if the money turns up later
 
 **Refunds** are recorded, not sent: the merchant returns the money from their own bank,
 and the gateway tracks it and stops refunds exceeding what was paid.
+
+**Dashboard.** Open `http://localhost:3002`, create an account, and you can:
+
+- see what was received and what needs checking, in test or live mode
+- mark a payment as received or not received, and record refunds
+- create a payment link for an amount and copy it to a customer
+- upload a bank statement (CSV), say which column is which, and have every payment it
+  proves marked as received
+- manage receiving accounts, API keys and webhook endpoints, and read the webhook
+  delivery log
+
+The browser never holds the session token. The dashboard's own server keeps it in an
+httpOnly cookie and forwards each request to the API, so a script injected into a page
+cannot steal the session. Requests that change anything are accepted only from the
+dashboard's own pages.
 
 **Hosted checkout.** Create an order on your server, then send the customer to
 `http://localhost:3001/pay/<order id>`. The page shows the UPI QR code or bank details,

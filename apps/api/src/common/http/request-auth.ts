@@ -6,12 +6,16 @@ export interface MerchantSession {
   token: string;
 }
 
-/** A merchant's server calling with an API key. Set by `ApiKeyGuard`. */
+/**
+ * Whoever is using the merchant API: the merchant's server with an API key, or
+ * the merchant themselves through the dashboard. Set by `MerchantApiGuard`.
+ */
 export interface ApiCaller {
   merchantId: string;
-  apiKeyId: string;
-  /** Test keys only ever see test data, live keys only live data. */
+  /** Test callers only ever see test data, live callers only live data. */
   mode: Mode;
+  /** Present when the caller used an API key; absent for a dashboard session. */
+  apiKeyId?: string;
 }
 
 // Express exposes this global namespace for adding fields to its Request type.

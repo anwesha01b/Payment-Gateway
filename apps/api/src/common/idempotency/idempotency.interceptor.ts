@@ -20,7 +20,7 @@ const VALID_KEY = /^[\w-]{1,255}$/;
  * header, a repeat of the same request returns the original response and does
  * nothing else. Requests without the header behave normally.
  *
- * Use on routes behind `ApiKeyGuard`: keys are scoped to the merchant and mode.
+ * Use on routes behind `MerchantApiGuard`: keys are scoped to the merchant and mode.
  */
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {

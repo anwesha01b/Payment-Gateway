@@ -14,7 +14,7 @@ import type { ApiCaller } from '../../common/http/request-auth.js';
 import { IdempotencyInterceptor } from '../../common/idempotency/idempotency.interceptor.js';
 import { type Page, toPage } from '../../common/pagination/pagination.js';
 import { ZodPipe } from '../../common/validation/zod.pipe.js';
-import { ApiKeyGuard, CurrentApiCaller } from '../api-keys/api-key.guard.js';
+import { MerchantApiGuard, CurrentApiCaller } from '../api-keys/merchant-api.guard.js';
 import { presentRefund, type RefundResponse } from './refund.presenter.js';
 import {
   type CreateRefundInput,
@@ -27,7 +27,7 @@ import {
 import { RefundsService } from './refunds.service.js';
 
 @Controller()
-@UseGuards(ApiKeyGuard)
+@UseGuards(MerchantApiGuard)
 export class RefundsController {
   constructor(private readonly refunds: RefundsService) {}
 
