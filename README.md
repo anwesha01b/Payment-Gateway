@@ -84,6 +84,13 @@ username, key secret as the password).
 | `POST /v1/refunds/:id/processed`           | API key  | Mark a refund as sent, with its bank reference                |
 | `POST /v1/refunds/:id/cancel`              | API key  | Withdraw a pending refund                                     |
 | `GET /v1/refunds`, `GET /v1/refunds/:id`   | API key  | List or fetch refunds                                         |
+| `POST /v1/webhook-endpoints`               | session  | Register a URL to notify; the signing secret is shown once    |
+| `GET /v1/webhook-endpoints`                | session  | List webhook endpoints                                        |
+| `PATCH /v1/webhook-endpoints/:id`          | session  | Change the URL or event types, or disable it                  |
+| `DELETE /v1/webhook-endpoints/:id`         | session  | Delete an endpoint and its delivery log                       |
+| `GET /v1/webhook-endpoints/:id/deliveries` | session  | Delivery log: status, attempts, last error                    |
+| `POST /v1/webhook-deliveries/:id/retry`    | session  | Send a delivery again now                                     |
+| `GET /v1/events`, `GET /v1/events/:id`     | API key  | Everything that happened, for catching up after downtime      |
 
 **How a payment becomes paid.** The gateway never sees the money move, so "paid" always
 rests on evidence:
@@ -101,6 +108,26 @@ to the paisa. A failed payment can still be captured if the money turns up later
 
 **Refunds** are recorded, not sent: the merchant returns the money from their own bank,
 and the gateway tracks it and stops refunds exceeding what was paid.
+
+**Webhooks.** Each event is sent as a `POST` with a JSON body
+`{ id, type, mode, created_at, data }`, where `data` is the resource as the API returns it.
+Event types: `payment.pending_verification`, `payment.captured`, `payment.failed`,
+`payment.expired`, `order.paid`, `order.expired`, `refund.created`, `refund.processed`,
+`refund.failed`.
+
+- **Verify every webhook.** The `PayGate-Signature` header is `t=<unix seconds>,v1=<hex>`,
+  where `v1` is the HMAC-SHA256 of `<t>.<raw request body>` using the endpoint's secret.
+  Reject it if the signature differs or `t` is more than five minutes old.
+- **Expect duplicates.** A delivery is retried until your server answers with a 2xx status,
+  so the same event can arrive twice. `PayGate-Event-Id` is the same on every retry; use it
+  to ignore repeats.
+- **Retries** follow 1 min, 5 min, 30 min, 2 h, 6 h, 12 h and 24 h after each failure, then
+  the delivery is marked failed. Your server has 10 seconds to answer.
+- **Order is not guaranteed.** Use `created_at`, or fetch the resource, if order matters.
+
+**Background jobs** (webhook delivery, order expiry) run inside the API process. They claim
+work with database row locks, so several instances can run them at once. Set
+`WORKERS_ENABLED=false` on instances that should only serve requests.
 
 **Test and live mode.** A test key (`pg_test_...`) needs no setup: payments point at a
 sandbox payee and no money can move. A live key (`pg_live_...`) pays into the merchant's
