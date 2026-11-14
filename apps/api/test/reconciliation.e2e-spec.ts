@@ -187,6 +187,28 @@ describe('Matching a bank statement (e2e)', () => {
     await post('/reconciliation/match', body).expect(400);
   });
 
+  it('accepts a full statement of 500 lines with long descriptions', async () => {
+    const entries = Array.from({ length: 500 }, (_unused, index) => ({
+      amount: 10_000 + index,
+      description: `NEFT CREDIT ${index} `.padEnd(480, 'X'),
+    }));
+    // About 250 KB of JSON: well past the 100 KB most servers allow by default.
+    expect(JSON.stringify({ entries }).length).toBeGreaterThan(200_000);
+
+    const response = await match(entries).expect(200);
+    expect(response.body.summary.unmatched).toBe(500);
+  });
+
+  it('refuses a request body far larger than any real statement', async () => {
+    const response = await http()
+      .post('/v1/reconciliation/match')
+      .auth(key.keyId, key.secret)
+      .set('content-type', 'application/json')
+      .send(JSON.stringify({ entries: [], padding: 'x'.repeat(1_500_000) }))
+      .expect(413);
+    expect(response.body.error.code).toBeDefined();
+  });
+
   it('requires an API key', async () => {
     await http().post('/v1/reconciliation/match').send({ entries: [] }).expect(401);
   });

@@ -16,7 +16,7 @@ import {
 } from '../payments/payments.schemas.js';
 import { type CheckoutSession, CheckoutService } from './checkout.service.js';
 
-const sessionQuerySchema = z.strictObject({ payment_id: z.string().max(64).optional() });
+export const sessionQuerySchema = z.strictObject({ payment_id: z.string().max(64).optional() });
 type SessionQuery = z.output<typeof sessionQuerySchema>;
 
 /**

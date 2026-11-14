@@ -14,7 +14,7 @@ import type { Event } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { MerchantApiGuard, CurrentApiCaller } from '../api-keys/merchant-api.guard.js';
 
-const listEventsSchema = z.strictObject({
+export const listEventsSchema = z.strictObject({
   ...paginationFields,
   type: z.enum(EventType, 'type is not an event type').optional(),
 });

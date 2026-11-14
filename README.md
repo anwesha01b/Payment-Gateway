@@ -28,7 +28,7 @@ Card payments exist in test mode only. Real cards need an acquiring bank.
 | 6     | Hosted checkout                                         | Done  |
 | 7     | Merchant dashboard                                      | Done  |
 | 8     | Node SDK and demo shop                                  | Done  |
-| 9     | Hardening and API docs                                  | Next  |
+| 9     | Hardening and API docs                                  | Done  |
 
 ## Layout
 
@@ -55,7 +55,18 @@ pnpm dev           # API on http://localhost:3000, checkout on :3001, dashboard 
 
 Check it is up: `GET http://localhost:3000/health/ready`.
 
-## API so far
+To run it for real, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): settings, a production
+image for the API, a checklist for before you take real payments, and a plain list of
+what PayGate does not do yet.
+
+## API
+
+The full reference is served by the API itself: open `http://localhost:3000/docs` for a
+readable page, or `http://localhost:3000/openapi.json` for an OpenAPI 3.1 document to
+load into Postman or a code generator. Request rules in it are generated from the code
+that validates requests, and a test fails if any route is missing from it.
+
+The summary below covers the main endpoints.
 
 Two kinds of caller use the API. A merchant's server sends an API key over HTTP basic
 auth (key id as the username, key secret as the password), and the key decides the mode.

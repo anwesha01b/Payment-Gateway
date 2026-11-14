@@ -25,7 +25,7 @@ const entrySchema = z
     message: 'each entry needs a utr or a description',
   });
 
-const matchSchema = z.strictObject({
+export const matchSchema = z.strictObject({
   entries: z
     .array(entrySchema, 'entries must be a list of statement lines')
     .min(1, 'entries must contain at least one statement line')

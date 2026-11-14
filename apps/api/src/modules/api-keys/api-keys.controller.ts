@@ -16,7 +16,7 @@ import { type ApiKey, Mode } from '../../generated/prisma/client.js';
 import { CurrentSession, SessionGuard } from '../auth/session.guard.js';
 import { ApiKeysService } from './api-keys.service.js';
 
-const createApiKeySchema = z.strictObject({
+export const createApiKeySchema = z.strictObject({
   mode: z.enum(Mode, 'mode must be "test" or "live"').default(Mode.test),
 });
 type CreateApiKeyInput = z.output<typeof createApiKeySchema>;

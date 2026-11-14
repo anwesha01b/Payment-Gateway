@@ -13,6 +13,7 @@ import { ApiKeysModule } from './modules/api-keys/api-keys.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { DocsModule } from './modules/docs/docs.module.js';
 import { EventsApiModule } from './modules/events/events-api.module.js';
 import { EventsModule } from './modules/events/events.module.js';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module.js';
@@ -47,6 +48,7 @@ import { ReceivingAccountsModule } from './modules/receiving-accounts/receiving-
     EventsApiModule,
     CheckoutModule,
     DashboardModule,
+    DocsModule,
     WebhooksModule,
     MaintenanceModule,
   ],

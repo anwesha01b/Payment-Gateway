@@ -1,0 +1,12 @@
+# Keeps images small and, more importantly, keeps secrets out of them.
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+apps/api/src/generated
